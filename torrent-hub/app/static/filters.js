@@ -93,7 +93,7 @@
   function TorrentFilters(node,changed){
     this.node=node;this.changed=changed;this.items=[];this.facets=[];
     this.selected={};this.seasons=[];this.minSize='';this.maxSize='';this.minSeeds='';
-    this.open=false;var self=this;
+    var self=this;
     node.addEventListener('change',function(ev){
       var season=ev.target.getAttribute('data-season');
       if(season!==null){
@@ -144,11 +144,7 @@
     });
   };
   TorrentFilters.prototype.render=function(){
-    if(!this.items.length||!this.open){
-      this.node.classList.add('hidden');
-      if(!this.items.length)this.node.innerHTML='';
-      return;
-    }
+    // Filters are always visible, even before the first search or without metadata.
     this.node.classList.remove('hidden');
     var self=this,controls=fields.map(function(f){
       var key=f[0],values=[];
@@ -156,7 +152,8 @@
         var candidates=key==='voice'?(meta.voiceOptions.length?meta.voiceOptions:[UNKNOWN]):[meta[key]||UNKNOWN];
         candidates.forEach(function(value){if(values.indexOf(value)<0)values.push(value);});
       });
-      if(values.length===1&&values[0]===UNKNOWN)return '';
+      if(values.length===0||(values.length===1&&values[0]===UNKNOWN))
+        return '<label class="field"><span>'+html(f[1])+'</span><select disabled><option>Нет данных</option></select></label>';
       values.sort(function(a,b){return a.localeCompare(b,'ru',{numeric:true});});
       var options=['<option value="'+ALL+'">Все</option>'].concat(values.map(function(v){
         return '<option value="'+html(v)+'"'+(self.selected[key]===v?' selected':'')+'>'+html(v===UNKNOWN?'Не определено':v)+'</option>';
@@ -169,11 +166,14 @@
     if(available.length){
       seasonsHtml='<div class="foot"><div class="muted" style="margin-bottom:8px">Сезоны (можно выбрать несколько; раздача должна содержать все выбранные)</div>'+
         '<div class="flex">'+available.map(function(s){return '<label class="check source-option"><input type="checkbox" data-season="'+s+'"'+(self.seasons.indexOf(s)>=0?' checked':'')+'> '+s+'</label>';}).join('')+'</div></div>';
+    }else{
+      seasonsHtml='<div class="foot"><div class="muted" style="margin-bottom:8px">Сезоны</div>'+
+        '<div class="muted">Нет данных о сезонах в текущей выдаче</div></div>';
     }
     this.node.innerHTML='<div class="flex between"><b>Фильтры по найденным раздачам</b>'+
       '<button class="btn small" type="button" data-reset-filters>Сбросить</button></div>'+
-      '<div class="two foot">'+controls.join('')+'</div>'+seasonsHtml+
-      '<p class="muted foot">Применяются мгновенно, без повторного поиска. Неизвестные сезоны не угадываются.</p>';
+      seasonsHtml+'<div class="two foot">'+controls.join('')+'</div>'+
+      '<p class="muted foot">'+(this.items.length?'Применяются мгновенно, без повторного поиска. Неизвестные параметры не угадываются.':'Выполни поиск — доступные параметры появятся здесь автоматически.')+'</p>';
   };
   TorrentFilters.bestScore=bestScore;
   TorrentFilters.observe=observe;

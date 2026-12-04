@@ -470,13 +470,24 @@ class Test(BaseModel):
     draft:dict|None=None
 
 
+APP_VERSION='3.5.1'
+
 @app.get('/')
-async def index(): return FileResponse(BASE/'static'/'index.html')
+async def index():
+    # Prevent an old HTML shell from being paired with a newer filters.js.
+    return FileResponse(BASE/'static'/'index.html',headers={
+        'Cache-Control':'no-store, max-age=0, must-revalidate',
+        'Pragma':'no-cache','Expires':'0'})
+
+@app.get('/api/version')
+async def app_version():
+    return {'version':APP_VERSION}
+
 
 @app.get('/filters.js')
 async def search_filters_script():
     return FileResponse(BASE/'static'/'filters.js',media_type='application/javascript',
-                        headers={'Cache-Control':'no-cache'})
+                        headers={'Cache-Control':'no-store, max-age=0, must-revalidate'})
 
 @app.get('/manifest.webmanifest')
 async def pwa_manifest():
