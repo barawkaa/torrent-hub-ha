@@ -1,19 +1,5 @@
 name: Publish Home Assistant Torrent Hub 3.5.1
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'torrent-hub/**'
-      - 'scripts/test_release33_ui.js'
-      - 'tests/test_release34.py'
-      - 'tests/test_release35.py'
-      - 'scripts/test_search_filters.js'
-      - 'scripts/test_release351_ui.js'
-      - 'tests/test_release351.py'
-      - '.github/workflows/publish-ha-3.5.1.yml'
-      - 'tests/test_product_contract.py'
-      - 'tests/test_release32.py'
-      - '.github/workflows/publish-ha-3.5.1.yml'
   workflow_dispatch:
 permissions:
   contents: write

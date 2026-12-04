@@ -470,7 +470,7 @@ class Test(BaseModel):
     draft:dict|None=None
 
 
-APP_VERSION='3.5.1'
+APP_VERSION='3.5.2'
 
 @app.get('/')
 async def index():

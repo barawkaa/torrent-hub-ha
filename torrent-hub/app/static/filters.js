@@ -1,4 +1,4 @@
-/* Torrent Hub 3.5.0: simple, result-derived filters. No database or saved preferences.
+/* Torrent Hub 3.5.2: simple, result-derived filters. No database or saved preferences.
    Android 9 WebView compatible; all parsing happens in the browser. */
 (function () {
   'use strict';
@@ -22,28 +22,32 @@
     return '';
   }
   function seasonsOf(item,title){
-    var found={},m,i;
-    var seq=clean(item.seasons);
-    function add(n){n=Number(n);if(n>=1&&n<=50)found[n]=true;}
-    function range(a,b){a=Number(a);b=Number(b);if(a>=1&&b>=a&&b<=50){for(var n=a;n<=b;n++)add(n);}}
-    var regex=[
-      /(?:^|[\s([{])S\s*0*(\d{1,2})\s*[-–—]\s*S?\s*0*(\d{1,2})(?=\D|$)/gi,
-      /(?:сезон(?:ы|ов)?|seasons?|сез\.)\s*[:№]?\s*0*(\d{1,2})\s*[-–—]\s*0*(\d{1,2})\b/gi,
-      /\b0*(\d{1,2})\s*[-–—]\s*0*(\d{1,2})\s*(?:сезон(?:ы|ов)?|seasons?)\b/gi
+    // Only explicit season labels count: numbers of episodes, codecs and years are never seasons.
+    var found={},m,i,source=String(title||'').replace(/[_.]+/g,' ');
+    function add(n){n=Number(n);if(Number.isInteger(n)&&n>=1&&n<=50)found[n]=true;}
+    function range(a,b){a=Number(a);b=Number(b);if(a>=1&&b>=a&&b<=50)for(var n=a;n<=b;n++)add(n);}
+    var ranges=[
+      // Explicit S01-S05, never ambiguous S01-05 (could refer to episodes).
+      /(?:^|[\s([{,;])S0*(\d{1,2})\s*[-–—]\s*S0*(\d{1,2})(?!\d)/gi,
+      /(?:^|[\s([{,;])(?:сезоны|сезонов|seasons)\s*[:№#]?\s*0*(\d{1,2})\s*[-–—]\s*0*(\d{1,2})(?=$|[\s)\]},;:/\\-])/gi,
+      /(?:^|[\s([{,;])0*(\d{1,2})\s*[-–—]\s*0*(\d{1,2})\s+(?:сезон(?:а|ы|ов)?|seasons?)(?=$|[\s)\]},;:/\\-])/gi
     ];
-    for(i=0;i<regex.length;i++)while((m=regex[i].exec(title))!==null)range(m[1],m[2]);
-    var multiple=/(?:сезон(?:ы|ов)?|seasons?)\s*[:№]?\s*(\d{1,2}(?:\s*[,;+]\s*\d{1,2})+)/gi;
-    while((m=multiple.exec(title))!==null)m[1].split(/[,;+]/).forEach(add);
+    for(i=0;i<ranges.length;i++)while((m=ranges[i].exec(source))!==null)range(m[1],m[2]);
+    // Lists require plural "сезоны"/"seasons". "Сезон 2, 4 серия" => ONLY season 2.
+    var lists=/(?:^|[\s([{,;])(?:сезоны|сезонов|seasons)\s*[:№#]?\s*(\d{1,2}(?:\s*[,;+]\s*\d{1,2})+)(?=$|[\s)\]},;:/\\-])/gi;
+    while((m=lists.exec(source))!==null)m[1].split(/[,;+]/).forEach(add);
     var singles=[
-      /\bS\s*0*(\d{1,2})(?:\s*E\s*\d{1,3})?\b/gi,
-      /\b0*(\d{1,2})\s*[xх]\s*0*\d{1,3}\b/gi,
-      /(?:сезон|season|сез\.)\s*[:№]?\s*0*(\d{1,2})\b/gi,
-      /\b0*(\d{1,2})\s*(?:-й|й)?\s*(?:сезон|season)\b/gi
+      // Standalone S01 and S01E04. No "S 23", no partial match within another word.
+      /(?:^|[\s([{,;])S0*(\d{1,2})(?:E0*\d{1,3})?(?=$|[\s)\]},;:/\\-])/gi,
+      // A 2-digit episode such as "2x04" is valid; "2x264" is NOT a season indicator.
+      /(?:^|[\s([{,;])0*([1-9]\d?)[xх]0*([1-9]\d?)(?=$|[\s)\]},;:/\\-])/gi,
+      /(?:^|[\s([{,;])(?:сезон(?:а|ы|ов)?|сез\.|seasons?)\s*[:№#]?\s*0*(\d{1,2})(?=$|[\s)\]},;:/\\-])/gi,
+      /(?:^|[\s([{,;])0*(\d{1,2})(?:-й|й)?\s+(?:сезон|сезона|season)(?=$|[\s)\]},;:/\\-])/gi
     ];
-    for(i=0;i<singles.length;i++)while((m=singles[i].exec(title))!==null)add(m[1]);
-    if(Array.isArray(item.seasons))item.seasons.forEach(add);
-    else if(/^\d{1,2}$/.test(seq))add(seq);
-    if(item.season!=null&&/^\d{1,2}$/.test(String(item.season)))add(item.season);
+    for(i=0;i<singles.length;i++)while((m=singles[i].exec(source))!==null)add(m[1]);
+    if(Array.isArray(item.seasons))item.seasons.forEach(function(n){if(/^\d{1,2}$/.test(String(n)))add(n);});
+    else if(/^\d{1,2}$/.test(String(item.seasons||'')))add(item.seasons);
+    if(/^\d{1,2}$/.test(String(item.season||'')))add(item.season);
     return Object.keys(found).map(Number).sort(function(a,b){return a-b;});
   }
   function voicesOf(item,title){
