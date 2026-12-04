@@ -96,6 +96,7 @@ def result_of(row: dict, source: str) -> dict:
             'video_quality': str(row.get('quality') or '')[:30],
             'video_type': str(row.get('videotype') or row.get('videoType') or '')[:40],
             'voices': str(row.get('voices') or row.get('voice') or '')[:180],
+            'poster': str(row.get('poster') or row.get('posterUrl') or row.get('cover') or '')[:1800],
             'country': str(row.get('country') or '')[:100],
             'content_types': row.get('types')[:12] if isinstance(row.get('types'),list) else [],
             'tracker': str(row.get('tracker') or row.get('indexer') or source)[:120],
@@ -126,7 +127,7 @@ def merge_results(groups: list[list[dict]], limit=300) -> list[dict]:
                 # supplied a better magnet link or more seeders.
                 winner=unique[key]
                 for field in ('name','originalname','release_year','video_quality',
-                              'video_type','voices','country','content_types'):
+                              'video_type','voices','country','content_types','poster'):
                     if not winner.get(field) and (x if winner is old else old).get(field):
                         winner[field]=(x if winner is old else old)[field]
     return sorted(unique.values(), key=lambda a:(bool(a['magnet']),a['seeders'],a['size']), reverse=True)[:limit]

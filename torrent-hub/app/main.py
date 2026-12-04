@@ -14,6 +14,7 @@ import uuid
 import hashlib
 import hmac
 from external_sources import torapi_rows, torapi_detail_magnet
+from poster_lookup import find_poster, source_poster, category_for
 import xml.etree.ElementTree as ET
 from collections import deque
 from contextlib import asynccontextmanager
@@ -1041,6 +1042,18 @@ async def save_torrent_to_media(token: str):
         raise HTTPException(507,'Не удалось сохранить в /media: '+str(exc)[:190])
 
 
+@app.post('/api/poster')
+async def prepare_poster(payload: Resolve):
+    """Only a remote poster URL; do not download or persist images in HA."""
+    cached=SEARCH_CACHE.get(payload.id)
+    if not cached or time.monotonic()-cached[0]>int(config['search'].get('cache_minutes',10))*60:
+        raise HTTPException(404,'Раздача устарела. Выполни поиск ещё раз.')
+    item=cached[1]
+    result=await find_poster(item)
+    if result:item['poster']=result
+    return {'poster':result,'found':bool(result)}
+
+
 @app.post('/api/send')
 async def send(payload:Send):
     r=SEARCH_CACHE.get(payload.id)
@@ -1056,7 +1069,9 @@ async def send(payload:Send):
             auth=(server['username'],server['password']) if server.get('username') else None
             async with httpx.AsyncClient(timeout=12,trust_env=False,auth=auth) as client:
                 res=await client.post(sanitize_url(server['url'],private=True)+'/torrents',json={
-                    'action':'add','link':item['magnet'],'title':item['title'],'save_to_db':True})
+                    'action':'add','link':item['magnet'],'title':item['title'],
+                    'poster':source_poster(item),'category':category_for(item),
+                    'save_to_db':True})
                 res.raise_for_status()
             results.append({'id':ident,'ok':True})
         except Exception as exc:results.append({'id':ident,'ok':False,'error':str(exc)[:160]})
